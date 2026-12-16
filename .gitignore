@@ -1,0 +1,6 @@
+out/
+*.xls
+*.xlsx
+*.csv
+__pycache__/
+.env

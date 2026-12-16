@@ -1,0 +1,67 @@
+# Motor de retenciones multi-software
+
+Liquida y valida la retención en la fuente (renta, IVA) y la reteICA a partir de la
+contabilidad del cliente, sin depender de un software contable concreto.
+
+```
+Software contable ──► Adaptador ──► Motor de reglas ──► Formulario 350 + reteICA + informe
+ (archivo / API / SQL)   (Movimientos)   (reglas_2026.json      (Excel para el cliente)
+                                          + config del cliente)
+```
+
+## Piezas
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| Modelo común | `retenciones/modelos.py` | `Movimiento`, `Hallazgo`, `Resultado` |
+| Adaptadores | `retenciones/adaptadores/` | Traducen cada software a `Movimiento`. Hoy: libro auxiliar en `.xls`. Previstos: API (Siigo, Alegra…) y SQL de solo lectura |
+| Reglas del año | `config/reglas_2026.json` | UVT, bases mínimas por vigencia (Decreto 572 de 2025 y su suspensión), tarifas, casillas del 350 |
+| Configuración del cliente | `config/cliente_*.json` | Plan de cuentas: cuentas de retención y su tarifa, IVA mayor valor, cuentas por pagar, tarifa de reteICA |
+| Motor | `retenciones/motor.py` | Por cada causación: base, retención esperada, estado OK / DIFERENCIA / OMISION / REVISAR |
+| Formulario | `retenciones/formulario350.py` | Casillas 29–138 |
+| Informe | `retenciones/informe.py` | Excel con formulario, hallazgos, reteICA y avisos |
+
+Estados:
+
+- **OK**: coincide con base × tarifa (±1 peso).
+- **DIFERENCIA**: practicada con otro valor.
+- **OMISION**: debió retenerse y no se hizo (art. 370 E.T.); se suma al formulario.
+- **REVISAR**: depende de datos que la contabilidad no trae: RUT (autorretenedor, gran contribuyente, régimen simple), art. 383, combustibles.
+
+## Uso
+
+```bash
+python -m retenciones --auxiliar auxiliar.xls --puc puc.xls \
+  --cliente config/cliente_ejemplo_empocabal.json --periodo 2026-11 \
+  --base-nomina 0 --salida out/
+python tests/test_motor.py
+```
+
+Requisitos: `pip install -r requirements.txt`.
+
+## Agregar otro software
+
+1. Crear `retenciones/adaptadores/<software>.py` con una clase que herede de `AdaptadorContable`
+   e implemente `movimientos()` y `nombres_cuentas()`.
+2. Copiar `config/cliente_ejemplo_empocabal.json` y ajustar las cuentas al plan del cliente.
+3. Correr con datos de un mes ya declarado y comparar contra el 350 presentado.
+
+## Flujo con n8n y Supabase (fase 2)
+
+```
+n8n (cron mensual o webhook)
+  ├─ Lee: archivo en Drive / API del software / consulta SQL
+  ├─ Execute Command o HTTP → este motor (empacado como API con FastAPI)
+  ├─ Guarda en Supabase: clientes, periodos, hallazgos, casillas_350
+  ├─ Si hay OMISION o DIFERENCIA → correo / Slack al contador
+  └─ Adjunta el Excel al cliente
+```
+
+Esquema propuesto en `n8n/supabase_schema.sql`.
+
+## Datos
+
+Las pruebas usan datos inventados. **No subir al repositorio** auxiliares, balances ni informes
+de clientes reales: `out/` y los `.xls` están en `.gitignore`.
+
+Este motor es una ayuda de revisión: el contador valida cada hallazgo antes de declarar.
