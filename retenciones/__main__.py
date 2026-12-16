@@ -1,6 +1,7 @@
 """Uso:
 python -m retenciones --auxiliar aux.xls --puc puc.xls \
     --cliente config/cliente.json --periodo 2026-11 --salida out/
+python -m retenciones --fuente netsuite --cliente config/cliente.json --periodo 2026-11
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from .adaptadores import ArchivoAuxiliarXls
+from .adaptadores import ArchivoAuxiliarXls, NetSuite
 from .formulario350 import casillas_350
 from .informe import generar
 from .motor import analizar
@@ -21,7 +22,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Liquida y valida retenciones desde la contabilidad.")
-    p.add_argument("--auxiliar", required=True)
+    p.add_argument("--fuente", choices=["archivo", "netsuite"], default="archivo")
+    p.add_argument("--auxiliar", help="Libro auxiliar .xls (fuente archivo)")
     p.add_argument("--puc")
     p.add_argument("--cliente", required=True)
     p.add_argument("--reglas", default=str(RAIZ / "config" / "reglas_2026.json"))
@@ -35,7 +37,17 @@ def main() -> None:
     reglas = json.loads(Path(a.reglas).read_text(encoding="utf-8"))
     cfg = json.loads(Path(a.cliente).read_text(encoding="utf-8"))
 
-    fuente = ArchivoAuxiliarXls(a.auxiliar, a.puc)
+    if a.fuente == "netsuite":
+        try:
+            from dotenv import load_dotenv
+            load_dotenv()
+        except ImportError:
+            pass
+        fuente = NetSuite()
+    else:
+        if not a.auxiliar:
+            p.error("--auxiliar es obligatorio con --fuente archivo")
+        fuente = ArchivoAuxiliarXls(a.auxiliar, a.puc)
     res = analizar(fuente.movimientos(desde, hasta), fuente.nombres_cuentas(), reglas, cfg, a.periodo)
     cas = casillas_350(res, reglas, a.base_nomina)
 

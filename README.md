@@ -14,7 +14,7 @@ Software contable ──► Adaptador ──► Motor de reglas ──► Formul
 | Pieza | Archivo | Qué hace |
 |---|---|---|
 | Modelo común | `retenciones/modelos.py` | `Movimiento`, `Hallazgo`, `Resultado` |
-| Adaptadores | `retenciones/adaptadores/` | Traducen cada software a `Movimiento`. Hoy: libro auxiliar en `.xls`. Previstos: API (Siigo, Alegra…) y SQL de solo lectura |
+| Adaptadores | `retenciones/adaptadores/` | Traducen cada software a `Movimiento`. Hoy: libro auxiliar en `.xls` y **NetSuite** (SuiteQL por REST con Token-Based Authentication). Previstos: otras API y SQL de solo lectura |
 | Reglas del año | `config/reglas_2026.json` | UVT, bases mínimas por vigencia (Decreto 572 de 2025 y su suspensión), tarifas, casillas del 350 |
 | Configuración del cliente | `config/cliente_*.json` | Plan de cuentas: cuentas de retención y su tarifa, IVA mayor valor, cuentas por pagar, tarifa de reteICA |
 | Motor | `retenciones/motor.py` | Por cada causación: base, retención esperada, estado OK / DIFERENCIA / OMISION / REVISAR |
@@ -34,8 +34,22 @@ Estados:
 python -m retenciones --auxiliar auxiliar.xls --puc puc.xls \
   --cliente config/cliente_ejemplo_empocabal.json --periodo 2026-11 \
   --base-nomina 0 --salida out/
-python tests/test_motor.py
+python tests/test_motor.py && python tests/test_netsuite.py
 ```
+
+### NetSuite
+
+1. En NetSuite: activar *REST Web Services* y *Token-Based Authentication*, crear un rol de **solo lectura**
+   (transacciones, plan de cuentas, REST Web Services, inicio de sesión con tokens), la integración y el token.
+2. Copiar `.env.example` a `.env` y llenar las cinco credenciales. El `.env` nunca se sube.
+3. Revisar en el *Records Catalog* que los campos de `CONSULTA_MOVIMIENTOS` existan en la cuenta.
+4. Probar primero con un mes ya declarado:
+
+```bash
+python -m retenciones --fuente netsuite --cliente config/cliente_ejemplo_empocabal.json --periodo 2026-11
+```
+
+Las cuentas que NetSuite entregue sin puntos (`24360301`) se convierten al formato CGN (`2.4.36.03.01`).
 
 Requisitos: `pip install -r requirements.txt`.
 
