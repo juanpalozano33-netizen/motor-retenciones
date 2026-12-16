@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import calendar
 import json
+import os
+import urllib.request
 from datetime import date
 from pathlib import Path
 
@@ -42,6 +44,20 @@ def a_json(res, cas, fuente: str) -> dict:
     }
 
 
+def enviar_n8n(url: str, datos: dict, abrir=urllib.request.urlopen) -> str:
+    """Envía el resultado al webhook de n8n con el token del encabezado (variables N8N_TOKEN y N8N_TOKEN_HEADER)."""
+    if not url.startswith("https://"):
+        raise SystemExit("El webhook de n8n debe usar https://")
+    token = os.environ.get("N8N_TOKEN")
+    if not token:
+        raise SystemExit("Falta la variable N8N_TOKEN (va en el archivo .env, nunca en el código)")
+    req = urllib.request.Request(url, data=json.dumps(datos, ensure_ascii=False).encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "application/json",
+                                          os.environ.get("N8N_TOKEN_HEADER", "X-Token"): token})
+    with abrir(req, timeout=60) as r:
+        return f"{r.status} {r.read().decode()[:100]}"
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Liquida y valida retenciones desde la contabilidad.")
     p.add_argument("--fuente", choices=["archivo", "netsuite"], default="archivo")
@@ -52,6 +68,7 @@ def main() -> None:
     p.add_argument("--periodo", required=True, help="AAAA-MM")
     p.add_argument("--base-nomina", type=float, default=0.0, help="Base de rentas de trabajo (casilla 77)")
     p.add_argument("--salida", default="out")
+    p.add_argument("--enviar-n8n", metavar="URL", help="Webhook de n8n que recibe el resultado (token en N8N_TOKEN)")
     a = p.parse_args()
 
     anio, mes = map(int, a.periodo.split("-"))
@@ -59,12 +76,12 @@ def main() -> None:
     reglas = json.loads(Path(a.reglas).read_text(encoding="utf-8"))
     cfg = json.loads(Path(a.cliente).read_text(encoding="utf-8"))
 
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
     if a.fuente == "netsuite":
-        try:
-            from dotenv import load_dotenv
-            load_dotenv()
-        except ImportError:
-            pass
         fuente = NetSuite()
     else:
         if not a.auxiliar:
@@ -80,6 +97,8 @@ def main() -> None:
     (salida / f"retenciones_{a.periodo}.json").write_text(
         json.dumps(a_json(res, cas, a.fuente), ensure_ascii=False, indent=1), encoding="utf-8")
 
+    if a.enviar_n8n:
+        print("n8n:", enviar_n8n(a.enviar_n8n, a_json(res, cas, a.fuente)))
     print(f"Casilla 130 renta: {cas.get(130, 0):,.0f}")
     print(f"Casilla 134 IVA:   {cas.get(134, 0):,.0f}")
     print(f"Casilla 138 total: {cas.get(138, 0):,.0f}")

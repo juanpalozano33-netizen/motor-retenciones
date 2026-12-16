@@ -34,7 +34,7 @@ Estados:
 python -m retenciones --auxiliar auxiliar.xls --puc puc.xls \
   --cliente config/cliente_ejemplo_empocabal.json --periodo 2026-11 \
   --base-nomina 0 --salida out/
-python tests/test_motor.py && python tests/test_netsuite.py
+python tests/test_motor.py && python tests/test_netsuite.py && python tests/test_envio_n8n.py
 ```
 
 ### NetSuite
@@ -73,6 +73,9 @@ n8n (cron mensual o webhook)
   ├─ Si hay OMISION o DIFERENCIA → aviso al contador
   └─ Adjunta el Excel al cliente
 ```
+
+Para enviar el resultado al flujo de n8n, poner `N8N_TOKEN` en el `.env` (el mismo valor de la credencial
+Header Auth del webhook) y agregar `--enviar-n8n https://<tu-instancia>/webhook/retenciones`. Solo acepta `https://`.
 
 El motor genera, junto al Excel, `retenciones_AAAA-MM.json` con las filas listas para esas tres tablas.
 `n8n/supabase_schema.sql` queda como alternativa si más adelante se pasa a Supabase.
