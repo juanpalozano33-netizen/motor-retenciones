@@ -60,18 +60,22 @@ Requisitos: `pip install -r requirements.txt`.
 2. Copiar `config/cliente_ejemplo_empocabal.json` y ajustar las cuentas al plan del cliente.
 3. Correr con datos de un mes ya declarado y comparar contra el 350 presentado.
 
-## Flujo con n8n y Supabase (fase 2)
+## Flujo con n8n
 
 ```
 n8n (cron mensual o webhook)
-  ├─ Lee: archivo en Drive / API del software / consulta SQL
-  ├─ Execute Command o HTTP → este motor (empacado como API con FastAPI)
-  ├─ Guarda en Supabase: clientes, periodos, hallazgos, casillas_350
-  ├─ Si hay OMISION o DIFERENCIA → correo / Slack al contador
+  ├─ Lee: NetSuite (SuiteQL) / archivo en Drive / consulta SQL
+  ├─ Llama a este motor (empacado como API) y recibe retenciones_AAAA-MM.json
+  ├─ Guarda en tablas de datos de n8n:
+  │    retenciones_periodos     un registro por cliente y mes, con totales
+  │    retenciones_hallazgos    omisiones, diferencias y casos por revisar
+  │    retenciones_casillas_350 casillas del formulario
+  ├─ Si hay OMISION o DIFERENCIA → aviso al contador
   └─ Adjunta el Excel al cliente
 ```
 
-Esquema propuesto en `n8n/supabase_schema.sql`.
+El motor genera, junto al Excel, `retenciones_AAAA-MM.json` con las filas listas para esas tres tablas.
+`n8n/supabase_schema.sql` queda como alternativa si más adelante se pasa a Supabase.
 
 ## Datos
 

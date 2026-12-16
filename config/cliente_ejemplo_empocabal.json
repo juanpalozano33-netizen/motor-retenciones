@@ -4,24 +4,110 @@
   "municipio_ica": "Santa Rosa de Cabal",
   "tarifa_reteica": 0.005,
   "tarifa_reteica_nota": "5 por mil observado en la contabilidad; confirmar con el acuerdo municipal",
-  "tipos_causacion": ["CP", "VendBill"],
+  "tipos_causacion": [
+    "CP",
+    "VendBill"
+  ],
   "tipos_causacion_nota": "CP en el auxiliar exportado; VendBill es la factura de proveedor en NetSuite",
-  "cuentas_por_pagar": ["2.4.01"],
-  "cuentas_iva_mayor_valor": ["5.1.20.90.01", "7.5.02.08.12"],
+  "cuentas_por_pagar": [
+    "2.4.01"
+  ],
+  "cuentas_iva_mayor_valor": [
+    "5.1.20.90.01",
+    "7.5.02.08.12"
+  ],
   "cuenta_reteiva": "2.4.36.25.03",
   "cuenta_reteica": "2.4.36.27.01",
-  "cuentas_rentas_trabajo": ["2.4.36.15.01"],
+  "cuentas_rentas_trabajo": [
+    "2.4.36.15.01"
+  ],
   "cuentas_retencion": {
-    "2.4.36.03.01": {"concepto": "honorarios", "tarifa": 0.10},
-    "2.4.36.03.02": {"concepto": "honorarios", "tarifa": 0.11},
-    "2.4.36.05.04": {"concepto": "aseo_vigilancia", "tarifa": 0.02},
-    "2.4.36.05.06": {"concepto": "servicios", "tarifa": 0.04},
-    "2.4.36.05.08": {"concepto": "software", "tarifa": 0.035},
-    "2.4.36.05.10": {"concepto": "transporte_pasajeros", "tarifa": 0.035},
-    "2.4.36.06.01": {"concepto": "arrendamiento_muebles", "tarifa": 0.04},
-    "2.4.36.08.01": {"concepto": "compras", "tarifa": 0.025},
-    "2.4.36.08.03": {"concepto": "compras", "tarifa": 0.035}
+    "2.4.36.03.01": {
+      "concepto": "honorarios",
+      "tarifa": 0.1
+    },
+    "2.4.36.03.02": {
+      "concepto": "honorarios",
+      "tarifa": 0.11
+    },
+    "2.4.36.05.04": {
+      "concepto": "aseo_vigilancia",
+      "tarifa": 0.02
+    },
+    "2.4.36.05.06": {
+      "concepto": "servicios",
+      "tarifa": 0.04
+    },
+    "2.4.36.05.08": {
+      "concepto": "software",
+      "tarifa": 0.035
+    },
+    "2.4.36.05.10": {
+      "concepto": "transporte_pasajeros",
+      "tarifa": 0.035
+    },
+    "2.4.36.06.01": {
+      "concepto": "arrendamiento_muebles",
+      "tarifa": 0.04
+    },
+    "2.4.36.08.01": {
+      "concepto": "compras",
+      "tarifa": 0.025
+    },
+    "2.4.36.08.03": {
+      "concepto": "compras",
+      "tarifa": 0.035
+    }
   },
-  "persona_juridica_si_contiene": ["S.A.S", "SAS", "S A S", "S.A.", "S.A", "LTDA", "LIMITADA", "E.S.P", "U.A.E", "COOPERATIVA", "FUNDACION", "CORPORACION"],
-  "personas_forzadas": {}
+  "persona_juridica_si_contiene": [
+    "S.A.S",
+    "SAS",
+    "S A S",
+    "S.A.",
+    "S.A",
+    "S A",
+    "LTDA",
+    "LIMITADA",
+    "E.S.P",
+    "ESP",
+    "U.A.E",
+    "BIC",
+    "COOPERATIVA",
+    "FUNDACION",
+    "CORPORACION",
+    "ASOCIACION",
+    "SINDICATO",
+    "CAJA DE COMPENSACION",
+    "UNIVERSIDAD",
+    "COMISION",
+    "EMPRESA",
+    "INSTITUTO",
+    "MUNICIPIO",
+    "DEPARTAMENTO",
+    "GOBERNACION",
+    "ALCALDIA",
+    "CONSORCIO",
+    "UNION TEMPORAL",
+    "E.U."
+  ],
+  "personas_forzadas": {},
+  "posible_no_contribuyente_si_contiene": [
+    "SINDICATO",
+    "COMISION DE REGULACION",
+    "UNIVERSIDAD",
+    "CAJA DE COMPENSACION",
+    "MUNICIPIO",
+    "DEPARTAMENTO",
+    "ALCALDIA",
+    "GOBERNACION",
+    "INSTITUTO",
+    "JUNTA DE ACCION",
+    "SUPERINTENDENCIA",
+    "MINISTERIO",
+    "CONTRALORIA"
+  ],
+  "autorretenedores": [
+    "COMUNICACION CELULAR S A COMCEL S A"
+  ],
+  "autorretenedores_nota": "Proveedores que se tratan como posibles autorretenedores (quedan en REVISAR). Confirmar con el RUT."
 }

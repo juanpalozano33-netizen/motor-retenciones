@@ -144,6 +144,11 @@ def analizar(movimientos: list[Movimiento], nombres: dict[str, str], reglas: dic
             autorret = tercero in cfg.get("autorretenedores", []) or _ESP.search(tercero.upper())
             if persona == "Natural" and c in ("honorarios", "servicios"):
                 contratistas_383.append((tercero, base))
+            elif base >= minimo and base > 0 and any(t in tercero.upper() for t in cfg.get("posible_no_contribuyente_si_contiene", [])):
+                res.hallazgos.append(Hallazgo(
+                    etiqueta, tercero, persona, "renta", c, "", None, b, 0.0, None, "REVISAR",
+                    "Posible entidad no contribuyente o del régimen especial: confirmar en el RUT antes de exigir retención.",
+                    "Arts. 22, 23 y 19 E.T."))
             elif base >= minimo and base > 0 and autorret:
                 res.hallazgos.append(Hallazgo(
                     etiqueta, tercero, persona, "renta", c, "", None, b, 0.0, None, "REVISAR",

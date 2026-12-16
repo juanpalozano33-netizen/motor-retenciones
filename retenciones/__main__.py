@@ -14,10 +14,32 @@ from pathlib import Path
 
 from .adaptadores import ArchivoAuxiliarXls, NetSuite
 from .formulario350 import casillas_350
+from .informe import NOMBRES_350
 from .informe import generar
 from .motor import analizar
 
 RAIZ = Path(__file__).resolve().parent.parent
+
+
+def a_json(res, cas, fuente: str) -> dict:
+    """Salida lista para n8n: una fila por tabla de datos."""
+    base = {"cliente": res.cliente, "periodo": res.periodo}
+    contar = lambda e: sum(1 for h in res.hallazgos if h.estado == e)  # noqa: E731
+    return {
+        "periodo": {**base, "fuente": fuente, "estado": "borrador", "total_renta": cas.get(130, 0),
+                    "total_iva": cas.get(134, 0), "total_350": cas.get(138, 0),
+                    "total_reteica": sum(h.contabilizada for h in res.hallazgos if h.impuesto == "ica"),
+                    "omisiones": contar("OMISION"), "diferencias": contar("DIFERENCIA"),
+                    "por_revisar": contar("REVISAR"), "avisos": " | ".join(res.avisos)},
+        "hallazgos": [{**base, "comprobante": h.comprobante, "tercero": h.tercero, "persona": h.persona,
+                       "impuesto": h.impuesto, "concepto": h.concepto, "cuenta": h.cuenta, "tarifa": h.tarifa,
+                       "base": h.base, "contabilizada": h.contabilizada, "esperada": h.esperada,
+                       "a_declarar": h.a_declarar, "estado": h.estado, "observacion": h.observacion,
+                       "norma": h.norma, "resuelto": h.estado == "OK", "nota_contador": ""}
+                      for h in res.hallazgos],
+        "casillas_350": [{**base, "casilla": k, "concepto": NOMBRES_350.get(k, ""), "valor": v}
+                         for k, v in cas.items()],
+    }
 
 
 def main() -> None:
@@ -55,6 +77,8 @@ def main() -> None:
     salida.mkdir(parents=True, exist_ok=True)
     ruta = salida / f"retenciones_{a.periodo}.xlsx"
     generar(res, cas, str(ruta))
+    (salida / f"retenciones_{a.periodo}.json").write_text(
+        json.dumps(a_json(res, cas, a.fuente), ensure_ascii=False, indent=1), encoding="utf-8")
 
     print(f"Casilla 130 renta: {cas.get(130, 0):,.0f}")
     print(f"Casilla 134 IVA:   {cas.get(134, 0):,.0f}")
