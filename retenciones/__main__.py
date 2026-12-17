@@ -70,6 +70,7 @@ def main() -> None:
     p.add_argument("--periodo", required=True, help="AAAA-MM")
     p.add_argument("--base-nomina", type=float, default=0.0, help="Base de rentas de trabajo (casilla 77)")
     p.add_argument("--salida", default="out")
+    p.add_argument("--balance", help="Balance de comprobación .xls para cruzar el auxiliar antes de generar el 350")
     p.add_argument("--presentado", help="JSON con las casillas del 350 ya presentado, para compararlas")
     p.add_argument("--enviar-n8n", metavar="URL", help="Webhook de n8n que recibe el resultado (token en N8N_TOKEN)")
     a = p.parse_args()
@@ -92,12 +93,34 @@ def main() -> None:
         fuente = ArchivoAuxiliarXls(a.auxiliar, a.puc)
     res = analizar(fuente.movimientos(desde, hasta), fuente.nombres_cuentas(), reglas, cfg, a.periodo)
     cas = casillas_350(res, reglas, a.base_nomina)
+    if a.base_nomina:
+        res.avisos.insert(0, f"Casilla 77 (base rentas de trabajo) = {a.base_nomina:,.0f}: valor informado con --base-nomina; "
+                             "no sale de los auxiliares. Soportarlo con el reporte de nómina del mes.")
+
+    conciliacion = None
+    if a.balance:
+        from .adaptadores.balance_xls import leer_balance
+        from .conciliacion import conciliar_cuentas, cruce_350, cruce_saldos, cuadre_balance
+        bal = leer_balance(a.balance)
+        cuentas = conciliar_cuentas(fuente.movimientos(desde, hasta), fuente.saldos(), bal) \
+            if hasattr(fuente, "saldos") else []
+        conciliacion = {"cuentas": cuentas, "cuadre": cuadre_balance(bal),
+                        "cifras": cruce_350(res, cas, cfg, bal), "saldos": cruce_saldos(res, cas, reglas, cfg, bal)}
+        malas = [c for c in cuentas if not c["observacion"].startswith("OK")]
+        conciliacion["ok"] = not malas and not conciliacion["cuadre"] and \
+            all(f["estado"] == "OK" for f in conciliacion["cifras"])
+        print(f"Cruce auxiliar vs balance: {len(cuentas) - len(malas)} de {len(cuentas)} cuentas OK; "
+              f"cuadre interno del balance: {'OK' if not conciliacion['cuadre'] else 'con diferencias'}")
+        for f in conciliacion["cifras"]:
+            print(f"  {f['estado']:8} {f['concepto']}")
+        if not conciliacion["ok"]:
+            print("ATENCIÓN: el auxiliar no cuadra con el balance; el formulario queda marcado como NO CONCILIADO.")
 
     salida = Path(a.salida)
     salida.mkdir(parents=True, exist_ok=True)
     ruta = salida / f"retenciones_{a.periodo}.xlsx"
     presentado = json.loads(Path(a.presentado).read_text(encoding="utf-8"))["casillas"] if a.presentado else None
-    generar(res, cas, str(ruta), cfg, presentado)
+    generar(res, cas, str(ruta), cfg, presentado, conciliacion)
     (salida / f"retenciones_{a.periodo}.json").write_text(
         json.dumps(a_json(res, cas, a.fuente), ensure_ascii=False, indent=1), encoding="utf-8")
 

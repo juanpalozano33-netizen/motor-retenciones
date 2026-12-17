@@ -157,10 +157,73 @@ def _hoja_comparacion(wb, cas: dict[int, int], presentado: dict):
     _ancho(ws, [9, 17, 17, 15])
 
 
+def _hoja_conciliacion(wb, conc: dict):
+    ws = wb.create_sheet("Cruce con balance")
+    ws.append(["1. Cifras del 350 contra el balance"])
+    ws.cell(1, 1).font = Font(bold=True, size=12)
+    ws.append(["Concepto", "Balance", "Motor (auxiliar)", "Formulario", "Estado", "Nota"])
+    for c in ws[ws.max_row]:
+        c.font = NEGRITA
+    for f in conc["cifras"]:
+        ws.append([f["concepto"], f["balance"], f["motor"], f["formulario"], f["estado"], f["nota"]])
+        for col in (2, 3, 4):
+            ws.cell(ws.max_row, col).number_format = PESOS
+        ws.cell(ws.max_row, 5).fill = PatternFill("solid", fgColor=COLOR["OK" if f["estado"] == "OK" else "REVISAR"])
+    ws.append([])
+    ws.append(["2. Saldo final de las cuentas de retención contra el 350"])
+    ws.cell(ws.max_row, 1).font = Font(bold=True, size=12)
+    ws.append(["Cuenta", "Nombre", "Saldo inicial", "Causado en el mes", "Saldo final", "Omisiones",
+               "Casillas", "Declarado", "Diferencia", "Estado", "Explicación"])
+    for c in ws[ws.max_row]:
+        c.font = NEGRITA
+    for f in conc["saldos"]:
+        ws.append([f["cuenta"], f["nombre"], f["saldo_inicial"], f["causado_mes"], f["saldo_final"], f["omisiones"],
+                   f["casillas"], f["declarado"], f["diferencia"], f["estado"], f["explicacion"]])
+        for col in (3, 4, 5, 6, 8, 9):
+            ws.cell(ws.max_row, col).number_format = PESOS
+        ws.cell(ws.max_row, 10).fill = PatternFill("solid", fgColor=COLOR["OK" if f["estado"] == "OK" else "REVISAR"])
+    ws.append([])
+    cuentas = conc["cuentas"]
+    ok = sum(1 for c in cuentas if c["observacion"].startswith("OK"))
+    ws.append([f"3. Auxiliar contra balance, cuenta por cuenta: {ok} de {len(cuentas)} cuentas cuadran "
+               f"(saldo inicial, débitos, créditos y saldo final). Cuadre interno del balance: "
+               f"{'OK' if not conc['cuadre'] else str(len(conc['cuadre'])) + ' cuentas con diferencia'}."])
+    ws.cell(ws.max_row, 1).font = Font(bold=True, size=12)
+    _ancho(ws, [50, 34, 16, 16, 16, 13, 10, 16, 14, 10, 55])
+
+    ws = wb.create_sheet("Auxiliar vs balance")
+    ws.append(["Cuenta", "Nombre", "S. inicial aux.", "S. inicial bal.", "Débitos aux.", "Débitos bal.",
+               "Créditos aux.", "Créditos bal.", "S. final aux.", "S. final bal.", "Resultado"])
+    for c in ws[1]:
+        c.font = NEGRITA
+    for c in sorted(cuentas, key=lambda x: (x["observacion"].startswith("OK"), x["cuenta"])):
+        ws.append([c["cuenta"], c["nombre"], c["inicial_aux"], c["inicial_bal"], c["debe_aux"], c["debe_bal"],
+                   c["haber_aux"], c["haber_bal"], c["final_aux"], c["final_bal"], c["observacion"]])
+        for col in range(3, 11):
+            ws.cell(ws.max_row, col).number_format = PESOS
+        if not c["observacion"].startswith("OK"):
+            ws.cell(ws.max_row, 11).fill = PatternFill("solid", fgColor=COLOR["DIFERENCIA"])
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    _ancho(ws, [16, 34, 15, 15, 15, 15, 15, 15, 15, 15, 40])
+
+
 def generar(res: Resultado, casillas: dict[int, float], ruta: str, cfg: dict | None = None,
-            presentado: dict | None = None) -> None:
+            presentado: dict | None = None, conciliacion: dict | None = None) -> None:
     wb = Workbook()
     _hoja_formulario(wb, res, casillas, cfg or {}, presentado)
+    ws = wb["Formulario 350"]
+    if conciliacion is None:
+        estado = "Sin cruzar con el balance (use --balance)"
+    elif conciliacion["ok"]:
+        estado = "Cruzado con el balance: auxiliar y balance cuadran"
+    else:
+        estado = "NO CONCILIADO: revise la hoja Cruce con balance antes de presentar"
+    ws.insert_rows(2)
+    ws["A2"] = estado
+    ws["A2"].font = Font(bold=True, color="006100" if conciliacion and conciliacion["ok"] else "9C0006")
+    if conciliacion:
+        _hoja_conciliacion(wb, conciliacion)
     if presentado:
         _hoja_comparacion(wb, casillas, presentado)
 

@@ -55,6 +55,20 @@ class ArchivoAuxiliarXls(AdaptadorContable):
             ))
         return salida
 
+    def saldos(self) -> dict[str, dict]:
+        """Saldo inicial y saldo final que el propio auxiliar informa por cuenta."""
+        hoja = xlrd.open_workbook(self.ruta_auxiliar).sheet_by_index(0)
+        saldos, cuenta = {}, None
+        for r in range(hoja.nrows):
+            v = hoja.row_values(r)
+            a = _texto(v[0])
+            if _CUENTA.match(a) and isinstance(v[2], str) and "Saldo Inicial" in v[2]:
+                cuenta = a
+                saldos[cuenta] = {"nombre": _texto(v[1]), "inicial": float(v[4] or 0), "final": None}
+            elif cuenta and isinstance(v[1], str) and v[1].strip().upper().startswith("TOTALES"):
+                saldos[cuenta]["final"] = float(v[4] or 0)
+        return saldos
+
     def nombres_cuentas(self) -> dict[str, str]:
         if not self.ruta_puc:
             return {}

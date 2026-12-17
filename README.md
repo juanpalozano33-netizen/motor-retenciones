@@ -34,7 +34,7 @@ Estados:
 python -m retenciones --auxiliar auxiliar.xls --puc puc.xls \
   --cliente config/cliente_ejemplo_empocabal.json --periodo 2026-11 \
   --base-nomina 0 --salida out/
-python tests/test_motor.py && python tests/test_netsuite.py && python tests/test_envio_n8n.py
+python tests/test_motor.py && python tests/test_netsuite.py && python tests/test_envio_n8n.py && python tests/test_conciliacion.py
 ```
 
 ### Autorretención y comparación con lo presentado
@@ -45,6 +45,17 @@ indicadas en el periodo, por la tarifa configurada. Va a las casillas 59/68 (art
 
 Todas las casillas se aproximan al múltiplo de mil (art. 577 E.T.). Con `--presentado archivo.json`
 (`{"casillas": {"130": 174130000, ...}}`) el informe agrega una hoja que compara casilla por casilla.
+
+### Cruce con el balance antes del 350
+
+Con `--balance balance.xls` el motor cruza, antes de armar el formulario:
+
+1. Cada cuenta del auxiliar contra el balance: saldo inicial, débitos, créditos y saldo final.
+2. Cuentas del balance con movimiento que no tienen auxiliar, y el cuadre interno del balance.
+3. Las cifras del 350 contra el balance: retenciones practicadas, reteIVA, reteICA y base de autorretención.
+4. El saldo final de cada cuenta de retención contra lo declarado (más omisiones), con la explicación de cada diferencia.
+
+Si algo no cuadra, el formulario sale marcado como NO CONCILIADO.
 
 ### NetSuite
 
