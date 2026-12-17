@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from retenciones.__main__ import enviar_n8n  # noqa: E402
+from retenciones.ejecutar import enviar_n8n  # noqa: E402
 
 
 class _Resp(io.BytesIO):
@@ -38,7 +38,7 @@ def test_envia_json_con_token():
 def test_rechaza_http_sin_cifrar():
     try:
         enviar_n8n("http://inseguro/webhook", {})
-    except SystemExit as e:
+    except ValueError as e:
         assert "https" in str(e)
     else:
         raise AssertionError("debió rechazar http://")

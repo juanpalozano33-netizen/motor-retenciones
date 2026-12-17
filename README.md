@@ -34,7 +34,7 @@ Estados:
 python -m retenciones --auxiliar auxiliar.xls --puc puc.xls \
   --cliente config/cliente_ejemplo_empocabal.json --periodo 2026-11 \
   --base-nomina 0 --salida out/
-python tests/test_motor.py && python tests/test_netsuite.py && python tests/test_envio_n8n.py && python tests/test_conciliacion.py && python tests/test_calendario.py
+python tests/test_motor.py && python tests/test_netsuite.py && python tests/test_envio_n8n.py && python tests/test_conciliacion.py && python tests/test_calendario.py && python tests/test_servicio.py
 ```
 
 ### Autorretención y comparación con lo presentado
@@ -66,6 +66,11 @@ que reproduce exactamente el calendario 2026. Cuando salga el decreto 2027, reem
 oficiales y cambiar `"tipo"` a `"oficial"`.
 
 El informe muestra la fecha límite y si la declaración se presentó a tiempo (con la fecha de `--presentado`).
+
+### Servicio web y agente
+
+`python -m retenciones.servicio` expone `POST /ejecutar` para que el agente de n8n corra el motor cuando el
+equipo contable confirma que la información está lista. Instalación en `DESPLIEGUE.md`.
 
 ### NetSuite
 
