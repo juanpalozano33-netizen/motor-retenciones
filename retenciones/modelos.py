@@ -64,3 +64,4 @@ class Resultado:
     periodo: str
     hallazgos: list[Hallazgo] = field(default_factory=list)
     avisos: list[str] = field(default_factory=list)
+    autorretenciones: list[dict] = field(default_factory=list)

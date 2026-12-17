@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from .modelos import Resultado
@@ -30,26 +30,139 @@ def _ancho(ws, anchos):
         ws.column_dimensions[get_column_letter(i)].width = a
 
 
-def generar(res: Resultado, casillas: dict[int, float], ruta: str) -> None:
-    wb = Workbook()
+# Filas del formulario 350: (concepto, base PJ, ret PJ, base PN, ret PN). None = celda sombreada.
+FILAS_RENTA = [
+    ("Rentas de trabajo", None, None, 77, 93),
+    ("Rentas de pensiones", None, None, 78, 94),
+    ("Honorarios", 29, 42, 79, 95),
+    ("Comisiones", 30, 43, 80, 96),
+    ("Servicios", 31, 44, 81, 97),
+    ("Rendimientos financieros e intereses", 32, 45, 82, 98),
+    ("Arrendamientos (muebles e inmuebles)", 33, 46, 83, 99),
+    ("Regalías y explotación de la propiedad intelectual", 34, 47, 84, 100),
+    ("Dividendos y participaciones", 35, 48, 85, 101),
+    ("Compras", 36, 49, 86, 102),
+    ("Transacciones con tarjetas débito y crédito", 37, 50, 87, 103),
+    ("Contratos de construcción", 38, 51, 88, 104),
+    ("Enajenación de activos fijos de personas naturales", None, None, 89, 105),
+    ("Loterías, rifas, apuestas y similares", 39, 52, 90, 106),
+    ("Hidrocarburos, carbón y demás productos mineros", 40, 53, 91, 107),
+    ("Otros pagos sujetos a retención", 41, 54, 92, 108),
+    ("Pagos al exterior a países sin convenio", 55, 57, 109, 111),
+    ("Pagos al exterior a países con convenio vigente", 56, 58, 110, 112),
+]
+FILAS_AUTO = [
+    ("Contribuyentes exonerados de aportes (art. 114-1 E.T.)", 59, 68, None, None),
+    ("Ventas", 60, 69, 113, 121),
+    ("Honorarios", 61, 70, 114, 122),
+    ("Comisiones", 62, 71, 115, 123),
+    ("Servicios", 63, 72, 116, 124),
+    ("Rendimientos financieros", 64, 73, 117, 125),
+    ("Pagos mensuales provisionales de carácter voluntario (hidrocarburos)", 65, 74, 118, 126),
+    ("Exportación de hidrocarburos, carbón y demás productos mineros", 66, 75, 119, 127),
+    ("Otros conceptos", 67, 76, 120, 128),
+]
+FILAS_TOTALES = [
+    (129, "Menos retenciones practicadas en exceso o indebidas"),
+    (130, "Total retenciones renta y complementario"),
+    (131, "IVA: a responsables del impuesto sobre las ventas"),
+    (132, "IVA: practicadas por servicios a no residentes"),
+    (133, "IVA: menos retenciones practicadas en exceso o indebidas"),
+    (134, "Total retenciones IVA"),
+    (135, "Retenciones impuesto de timbre nacional"),
+    (136, "Total retenciones"),
+    (137, "Sanciones"),
+    (138, "Total retenciones más sanciones"),
+]
+GRIS = PatternFill("solid", fgColor="D9D9D9")
+AZUL = PatternFill("solid", fgColor="DDEBF7")
+BORDE = Border(*(Side(style="thin", color="999999"),) * 4)
 
+
+def _hoja_formulario(wb, res: Resultado, cas: dict[int, int], cfg: dict, presentado: dict | None):
     ws = wb.active
     ws.title = "Formulario 350"
-    ws.append([f"{res.cliente} – Formulario 350 borrador – periodo {res.periodo}"])
+    anio, mes = res.periodo.split("-")
+    ws.append(["Declaración de retenciones en la fuente – Formulario 350 (borrador del motor)"])
     ws["A1"].font = Font(bold=True, size=13)
-    ws.append(["Casilla", "Concepto", "Valor"])
-    for c in ws[2]:
+    ws.append(["1. Año", anio, "3. Período", mes, "5. NIT", cfg.get("nit", ""), "11. Razón social", res.cliente])
+    tarifa = next((a["tarifa"] for a in res.autorretenciones if a["casilla_base"] == 59), None)
+    ws.append(["27. Actividad económica (art. 114-1)", cfg.get("actividad_principal", ""),
+               "28. Tarifa", f"{tarifa * 100:.2f}".rstrip("0").rstrip(".") if tarifa is not None else ""])
+    ws.append([])
+    cab = ["Concepto", "Cas.", "Base PJ", "Cas.", "Retención PJ", "Cas.", "Base PN", "Cas.", "Retención PN"]
+
+    def bloque(titulo, filas):
+        ws.append([titulo])
+        ws.cell(ws.max_row, 1).font = NEGRITA
+        ws.cell(ws.max_row, 1).fill = AZUL
+        ws.append(cab)
+        for c in ws[ws.max_row]:
+            c.font = NEGRITA
+            c.border = BORDE
+        for nombre, *casillas in filas:
+            fila = [nombre]
+            for k in casillas:
+                fila += ["", None] if k is None else [k, cas.get(k, 0)]
+            ws.append(fila)
+            r = ws.max_row
+            for col, k in zip((2, 4, 6, 8), casillas):
+                for cc in (col, col + 1):
+                    ws.cell(r, cc).border = BORDE
+                    if k is None:
+                        ws.cell(r, cc).fill = GRIS
+                ws.cell(r, col + 1).number_format = PESOS
+            ws.cell(r, 1).border = BORDE
+        ws.append([])
+
+    bloque("Retenciones a título de renta", FILAS_RENTA)
+    bloque("Autorretenciones", FILAS_AUTO)
+    ws.append(["Totales", "Cas.", "Valor"] + (["Presentado", "Diferencia"] if presentado else []))
+    for c in ws[ws.max_row]:
         c.font = NEGRITA
-    for k, v in casillas.items():
-        ws.append([k, NOMBRES_350.get(k, ""), v])
-        ws.cell(ws.max_row, 3).number_format = PESOS
+    for k, nombre in FILAS_TOTALES:
+        fila = [nombre, k, cas.get(k, 0)]
+        if presentado:
+            p = presentado.get(str(k), 0)
+            fila += [p, cas.get(k, 0) - p]
+        ws.append(fila)
+        r = ws.max_row
+        for col in range(3, 6):
+            ws.cell(r, col).number_format = PESOS
         if k in (130, 134, 136, 138):
-            for c in ws[ws.max_row]:
+            for c in ws[r]:
                 c.font = NEGRITA
-    if 77 not in casillas:
-        ws.append([77, "Rentas de trabajo – base: tomar de la nómina", None])
-        ws.cell(ws.max_row, 3).fill = PatternFill("solid", fgColor="FFFF00")
-    _ancho(ws, [9, 38, 16])
+    ws.append([])
+    ws.append(["Valores aproximados al múltiplo de mil más cercano (art. 577 E.T.); los totales suman las casillas redondeadas."])
+    if 77 not in cas:
+        ws.append(["Casilla 77 (base rentas de trabajo): tomar de la nómina con --base-nomina."])
+    _ancho(ws, [52, 6, 17, 6, 16, 6, 17, 6, 16])
+    ws.freeze_panes = "A5"
+
+
+def _hoja_comparacion(wb, cas: dict[int, int], presentado: dict):
+    ws = wb.create_sheet("Comparación con presentado")
+    ws.append(["Casilla", "Motor", "Presentado", "Diferencia"])
+    for c in ws[1]:
+        c.font = NEGRITA
+    for k in sorted(set(cas) | {int(x) for x in presentado}):
+        m, p = cas.get(k, 0), presentado.get(str(k), 0)
+        if m == 0 and p == 0:
+            continue
+        ws.append([k, m, p, m - p])
+        for col in (2, 3, 4):
+            ws.cell(ws.max_row, col).number_format = PESOS
+        if m != p:
+            ws.cell(ws.max_row, 4).fill = PatternFill("solid", fgColor=COLOR["DIFERENCIA"])
+    _ancho(ws, [9, 17, 17, 15])
+
+
+def generar(res: Resultado, casillas: dict[int, float], ruta: str, cfg: dict | None = None,
+            presentado: dict | None = None) -> None:
+    wb = Workbook()
+    _hoja_formulario(wb, res, casillas, cfg or {}, presentado)
+    if presentado:
+        _hoja_comparacion(wb, casillas, presentado)
 
     ws = wb.create_sheet("Hallazgos")
     cab = ["Comprobante", "Tercero", "Persona", "Impuesto", "Concepto", "Cuenta", "Tarifa", "Base",
@@ -100,6 +213,16 @@ def generar(res: Resultado, casillas: dict[int, float], ruta: str) -> None:
         ws.append([e, conteo[e]])
         ws.cell(ws.max_row, 1).fill = PatternFill("solid", fgColor=COLOR[e])
     ws.append([])
+    if res.autorretenciones:
+        ws.append(["Autorretenciones", "Base", "Tarifa", "Valor"])
+        for c in ws[ws.max_row]:
+            c.font = NEGRITA
+        for a in res.autorretenciones:
+            ws.append([a["nombre"], a["base"], a["tarifa"], a["valor"]])
+            ws.cell(ws.max_row, 2).number_format = PESOS
+            ws.cell(ws.max_row, 3).number_format = "0.00%"
+            ws.cell(ws.max_row, 4).number_format = PESOS
+        ws.append([])
     ws.append(["Avisos"])
     ws.cell(ws.max_row, 1).font = NEGRITA
     for a in res.avisos:

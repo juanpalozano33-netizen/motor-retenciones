@@ -198,6 +198,16 @@ def analizar(movimientos: list[Movimiento], nombres: dict[str, str], reglas: dic
                                           "Sin reteICA: verificar si la actividad o el proveedor están exentos.",
                                           f"Acuerdo municipal de {cfg['municipio_ica']}"))
 
+    # 7. Autorretenciones (solo si el RUT del cliente lo marca como autorretenedor).
+    if cfg.get("rut", {}).get("autorretenedor"):
+        for a in cfg.get("autorretenciones", []):
+            prefijos = tuple(a["cuentas_base"])
+            base = sum(m.haber - m.debe for m in movimientos if m.cuenta.startswith(prefijos))
+            res.autorretenciones.append({**a, "base": base, "valor": base * a["tarifa"]})
+            if not a.get("tarifa_confirmada"):
+                res.avisos.append(f"Tarifa de {a['nombre']} ({a['tarifa']:.2%}) sin confirmar: "
+                                  f"{a.get('nota', 'verificar con la actividad económica del RUT')}.")
+
     if contratistas_383:
         res.avisos.append(
             f"{len({t for t, _ in contratistas_383})} contratistas personas naturales ({len(contratistas_383)} causaciones) "

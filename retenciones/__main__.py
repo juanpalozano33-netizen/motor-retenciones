@@ -39,6 +39,8 @@ def a_json(res, cas, fuente: str) -> dict:
                        "a_declarar": h.a_declarar, "estado": h.estado, "observacion": h.observacion,
                        "norma": h.norma, "resuelto": h.estado == "OK", "nota_contador": ""}
                       for h in res.hallazgos],
+        "autorretenciones": [{**base, "nombre": x["nombre"], "base": x["base"], "tarifa": x["tarifa"], "valor": x["valor"]}
+                             for x in res.autorretenciones],
         "casillas_350": [{**base, "casilla": k, "concepto": NOMBRES_350.get(k, ""), "valor": v}
                          for k, v in cas.items()],
     }
@@ -68,6 +70,7 @@ def main() -> None:
     p.add_argument("--periodo", required=True, help="AAAA-MM")
     p.add_argument("--base-nomina", type=float, default=0.0, help="Base de rentas de trabajo (casilla 77)")
     p.add_argument("--salida", default="out")
+    p.add_argument("--presentado", help="JSON con las casillas del 350 ya presentado, para compararlas")
     p.add_argument("--enviar-n8n", metavar="URL", help="Webhook de n8n que recibe el resultado (token en N8N_TOKEN)")
     a = p.parse_args()
 
@@ -93,7 +96,8 @@ def main() -> None:
     salida = Path(a.salida)
     salida.mkdir(parents=True, exist_ok=True)
     ruta = salida / f"retenciones_{a.periodo}.xlsx"
-    generar(res, cas, str(ruta))
+    presentado = json.loads(Path(a.presentado).read_text(encoding="utf-8"))["casillas"] if a.presentado else None
+    generar(res, cas, str(ruta), cfg, presentado)
     (salida / f"retenciones_{a.periodo}.json").write_text(
         json.dumps(a_json(res, cas, a.fuente), ensure_ascii=False, indent=1), encoding="utf-8")
 

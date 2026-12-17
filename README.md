@@ -37,6 +37,15 @@ python -m retenciones --auxiliar auxiliar.xls --puc puc.xls \
 python tests/test_motor.py && python tests/test_netsuite.py && python tests/test_envio_n8n.py
 ```
 
+### Autorretención y comparación con lo presentado
+
+Si el RUT del cliente lo marca como autorretenedor (`"rut": {"autorretenedor": true}` en su configuración), el motor
+calcula cada autorretención de la lista `autorretenciones`: base = créditos menos débitos de las cuentas de ingreso
+indicadas en el periodo, por la tarifa configurada. Va a las casillas 59/68 (art. 114-1) y 60–67/69–76.
+
+Todas las casillas se aproximan al múltiplo de mil (art. 577 E.T.). Con `--presentado archivo.json`
+(`{"casillas": {"130": 174130000, ...}}`) el informe agrega una hoja que compara casilla por casilla.
+
 ### NetSuite
 
 1. En NetSuite: activar *REST Web Services* y *Token-Based Authentication*, crear un rol de **solo lectura**

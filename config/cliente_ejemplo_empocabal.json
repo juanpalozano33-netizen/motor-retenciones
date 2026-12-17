@@ -109,5 +109,35 @@
   "autorretenedores": [
     "COMUNICACION CELULAR S A COMCEL S A"
   ],
-  "autorretenedores_nota": "Proveedores que se tratan como posibles autorretenedores (quedan en REVISAR). Confirmar con el RUT."
+  "autorretenedores_nota": "Proveedores que se tratan como posibles autorretenedores (quedan en REVISAR). Confirmar con el RUT.",
+  "nit": "",
+  "actividad_principal": "",
+  "rut": {
+    "responsabilidades": [],
+    "gran_contribuyente": false,
+    "autorretenedor": false,
+    "nota": "Llenar con el RUT del cliente. Sin autorretenedor=true no se calcula autorretención."
+  },
+  "autorretenciones": [
+    {
+      "nombre": "Autorretención especial (art. 114-1 E.T.)",
+      "cuentas_base": [
+        "4"
+      ],
+      "casilla_base": 59,
+      "casilla_retencion": 68,
+      "tarifa": 0.0,
+      "tarifa_confirmada": false
+    },
+    {
+      "nombre": "Autorretención por servicios",
+      "cuentas_base": [
+        "4"
+      ],
+      "casilla_base": 63,
+      "casilla_retencion": 72,
+      "tarifa": 0.0,
+      "tarifa_confirmada": false
+    }
+  ]
 }
