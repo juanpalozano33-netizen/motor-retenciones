@@ -89,6 +89,10 @@ def _hoja_formulario(wb, res: Resultado, cas: dict[int, int], cfg: dict, present
     tarifa = next((a["tarifa"] for a in res.autorretenciones if a["casilla_base"] == 59), None)
     ws.append(["27. Actividad económica (art. 114-1)", cfg.get("actividad_principal", ""),
                "28. Tarifa", f"{tarifa * 100:.2f}".rstrip("0").rstrip(".") if tarifa is not None else ""])
+    v = cfg.get("vencimiento")
+    if v:
+        ws.append(["Fecha límite", v["fecha"].isoformat(), "Último dígito NIT", v["digito"], "Calendario", v["tipo"],
+                   "Estado", v.get("estado", "")])
     ws.append([])
     cab = ["Concepto", "Cas.", "Base PJ", "Cas.", "Retención PJ", "Cas.", "Base PN", "Cas.", "Retención PN"]
 
@@ -137,7 +141,7 @@ def _hoja_formulario(wb, res: Resultado, cas: dict[int, int], cfg: dict, present
     if 77 not in cas:
         ws.append(["Casilla 77 (base rentas de trabajo): tomar de la nómina con --base-nomina."])
     _ancho(ws, [52, 6, 17, 6, 16, 6, 17, 6, 16])
-    ws.freeze_panes = "A5"
+    ws.freeze_panes = "A6"
 
 
 def _hoja_comparacion(wb, cas: dict[int, int], presentado: dict):

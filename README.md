@@ -34,7 +34,7 @@ Estados:
 python -m retenciones --auxiliar auxiliar.xls --puc puc.xls \
   --cliente config/cliente_ejemplo_empocabal.json --periodo 2026-11 \
   --base-nomina 0 --salida out/
-python tests/test_motor.py && python tests/test_netsuite.py && python tests/test_envio_n8n.py && python tests/test_conciliacion.py
+python tests/test_motor.py && python tests/test_netsuite.py && python tests/test_envio_n8n.py && python tests/test_conciliacion.py && python tests/test_calendario.py
 ```
 
 ### Autorretención y comparación con lo presentado
@@ -56,6 +56,16 @@ Con `--balance balance.xls` el motor cruza, antes de armar el formulario:
 4. El saldo final de cada cuenta de retención contra lo declarado (más omisiones), con la explicación de cada diferencia.
 
 Si algo no cuadra, el formulario sale marcado como NO CONCILIADO.
+
+### Calendario tributario
+
+`config/calendario_retencion_2026.json` trae los plazos oficiales del 350 por periodo y último dígito del NIT
+(sin dígito de verificación). `config/calendario_retencion_2027.json` es **provisional**: lo calcula
+`herramientas/calendario.py` con la regla de días hábiles (dígitos 1 a 0 = días hábiles 7 a 16 del mes siguiente),
+que reproduce exactamente el calendario 2026. Cuando salga el decreto 2027, reemplazar ese archivo con las fechas
+oficiales y cambiar `"tipo"` a `"oficial"`.
+
+El informe muestra la fecha límite y si la declaración se presentó a tiempo (con la fecha de `--presentado`).
 
 ### NetSuite
 

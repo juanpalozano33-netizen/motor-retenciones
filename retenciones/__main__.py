@@ -119,7 +119,18 @@ def main() -> None:
     salida = Path(a.salida)
     salida.mkdir(parents=True, exist_ok=True)
     ruta = salida / f"retenciones_{a.periodo}.xlsx"
-    presentado = json.loads(Path(a.presentado).read_text(encoding="utf-8"))["casillas"] if a.presentado else None
+    from datetime import date as _date
+    from .vencimientos import oportunidad, vencimiento
+    pres_json = json.loads(Path(a.presentado).read_text(encoding="utf-8")) if a.presentado else {}
+    presentado = pres_json.get("casillas")
+    venc = vencimiento(cfg.get("nit", ""), a.periodo)
+    if venc:
+        fp = _date.fromisoformat(pres_json["presentado"]) if pres_json.get("presentado") else None
+        venc["estado"] = oportunidad(venc, fp)
+        print(f"Vencimiento ({venc['tipo']}): {venc['fecha'].isoformat()} (último dígito {venc['digito']}) – {venc['estado']}")
+        if venc["tipo"] != "oficial":
+            res.avisos.insert(0, f"Fecha de vencimiento provisional ({venc['fecha'].isoformat()}): {venc['fuente']}")
+    cfg = {**cfg, "vencimiento": venc}
     generar(res, cas, str(ruta), cfg, presentado, conciliacion)
     (salida / f"retenciones_{a.periodo}.json").write_text(
         json.dumps(a_json(res, cas, a.fuente), ensure_ascii=False, indent=1), encoding="utf-8")
