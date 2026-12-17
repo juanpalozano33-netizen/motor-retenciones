@@ -219,6 +219,8 @@ def generar(res: Resultado, casillas: dict[int, float], ruta: str, cfg: dict | N
     ws = wb["Formulario 350"]
     if conciliacion is None:
         estado = "Sin cruzar con el balance (use --balance)"
+    elif conciliacion.get("sin_saldos"):
+        estado = "CRUCE INCOMPLETO: la fuente no trae saldos por cuenta; revise la hoja Cruce con balance"
     elif conciliacion["ok"]:
         estado = "Cruzado con el balance: auxiliar y balance cuadran"
     else:

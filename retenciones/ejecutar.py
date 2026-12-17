@@ -101,7 +101,11 @@ def ejecutar(cfg: dict, periodo: str, *, fuente_tipo: str | None = None, auxilia
         conciliacion = {"cuentas": cuentas, "cuadre": cuadre_balance(bal),
                         "cifras": cruce_350(res, cas, cfg, bal), "saldos": cruce_saldos(res, cas, reglas, cfg, bal)}
         conciliacion["malas"] = [c for c in cuentas if not c["observacion"].startswith("OK")]
-        conciliacion["ok"] = not conciliacion["malas"] and not conciliacion["cuadre"] and \
+        conciliacion["sin_saldos"] = not cuentas
+        if not cuentas:
+            res.avisos.insert(0, "Cruce cuenta por cuenta no realizado: la fuente no entrega saldos del auxiliar "
+                                 "(solo se cruzaron las cifras del 350 contra el balance).")
+        conciliacion["ok"] = bool(cuentas) and not conciliacion["malas"] and not conciliacion["cuadre"] and \
             all(x["estado"] == "OK" for x in conciliacion["cifras"])
 
     pres_json = json.loads(Path(presentado).read_text(encoding="utf-8")) if presentado else {}
